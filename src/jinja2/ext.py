@@ -731,11 +731,14 @@ class _CommentFinder:
             ):
                 if token_type in ("comment", "linecomment"):
                     try:
-                        prefix, comment = token_value.split(None, 1)
+                        prefix, _rest = token_value.split(None, 1)
                     except ValueError:
                         continue
                     if prefix in self.comment_tags:
-                        return [comment.rstrip()]
+                        # Keep the tag in the extracted comment. Babel strips
+                        # comment tags after extraction when strip_comment_tags
+                        # is enabled.
+                        return [token_value.strip()]
             return []
         finally:
             self.offset = offset
@@ -773,6 +776,10 @@ def babel_extract(
        A `silent` option can now be provided.  If set to `False` template
        syntax errors are propagated instead of being ignored.
 
+    .. versionchanged:: 3.2
+       Extracted translator comments include the matched comment tag.
+       Babel removes the tag later when ``strip_comment_tags`` is enabled.
+
     :param fileobj: the file-like object the messages should be extracted from
     :param keywords: a list of keywords (i.e. function names) that should be
                      recognized as translation functions
@@ -780,7 +787,6 @@ def babel_extract(
                          in the results.
     :param options: a dictionary of additional options (optional)
     :return: an iterator over ``(lineno, funcname, message, comments)`` tuples.
-             (comments will be empty currently)
     """
     extensions: dict[type[Extension], None] = {}
 
